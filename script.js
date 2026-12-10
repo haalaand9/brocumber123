@@ -2,6 +2,11 @@ const MAX_WEAPONS = 6;
 const ARENA_WIDTH = 900;
 const ARENA_HEIGHT = 600;
 
+const SUPABASE_URL = "https://kwzigwniohtikieciwgi.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_vV8mtPSmIu1Qed4rckdTlw_55iesDnt";
+const VISITOR_ID_KEY = "brocumber-visitor-id-v1";
+const VISITOR_NAME_KEY = "brocumber-visitor-name-v1";
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const randRange = (min, max) => min + Math.random() * (max - min);
 const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -652,7 +657,11 @@ const ui = {
   rerollButton: document.getElementById("rerollButton"),
   continueButton: document.getElementById("continueButton"),
   restartButton: document.getElementById("restartButton"),
-  returnMenuButton: document.getElementById("returnMenuButton")
+  returnMenuButton: document.getElementById("returnMenuButton"),
+  visitorNameOverlay: document.getElementById("visitorNameOverlay"),
+  visitorNameForm: document.getElementById("visitorNameForm"),
+  visitorNameInput: document.getElementById("visitorNameInput"),
+  visitorNameError: document.getElementById("visitorNameError")
 };
 
 let selectedCharacterId = "normal";
@@ -943,7 +952,6 @@ function playAudioTick(type = "hit") {
 
   oscillator.start();
   oscillator.stop(audio.currentTime + preset.duration);
-  setTimeout(() => audio.close(), preset.duration * 1200);
 }
 
 class Player {
@@ -2536,7 +2544,41 @@ class Game {
     ctx.translate(character.x, character.y);
     ctx.rotate(character.rotation);
     ctx.scale(character.scale, character.scale);
-    drawPixelCharacterAvatar(ctx, character.characterId, costumeMap[character.characterId] || costumeMap.normal);
+
+    ctx.fillStyle = "#9be76d";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 20, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#6ccf56";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 16, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(20, 60, 18, 0.8)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-7, -3);
+    ctx.lineTo(8, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = "rgba(22, 80, 28, 0.7)";
+    for (let i = -9; i <= 9; i += 4) {
+      ctx.fillRect(i, -4, 2, 8);
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(15, 0);
+    ctx.lineTo(23, 0);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(11, -5);
+    ctx.lineTo(18, -9);
+    ctx.moveTo(11, 5);
+    ctx.lineTo(18, 9);
+    ctx.stroke();
+
     ctx.restore();
   }
 
@@ -2678,7 +2720,7 @@ class Game {
     for (let grid = 0; grid < ARENA_HEIGHT; grid += 28) {
       ctx.beginPath();
       ctx.moveTo(0, grid);
-      ctx.lineTo(ARENA_WIDTH, grid);
+      ctx.lineTo(grid, grid);
       ctx.stroke();
     }
 
@@ -2856,6 +2898,7 @@ class Game {
 
     if (enemy.type === "fast") {
       ctx.strokeStyle = "#cfeeff";
+     
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-enemy.size * 0.7, -enemy.size * 0.9);
@@ -2896,6 +2939,89 @@ class Game {
   }
 }
 
+function getOrCreateVisitorId() {
+  try {
+    const stored = localStorage.getItem(VISITOR_ID_KEY);
+    if (stored) return stored;
+
+    const visitorId = window.crypto && typeof window.crypto.randomUUID === "function"
+      ? window.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(VISITOR_ID_KEY, visitorId);
+    return visitorId;
+  } catch (error) {
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+function getStoredVisitorName() {
+  try {
+    return localStorage.getItem(VISITOR_NAME_KEY) || "";
+  } catch (error) {
+    return "";
+  }
+}
+
+async function registerVisitor(displayName = "") {
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    if (ui.visitorNameError) ui.visitorNameError.textContent = "Analytics could not load.";
+    return false;
+  }
+
+  try {
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const { error } = await supabase.rpc("register_brocumber_visit", {
+      p_visitor_id: getOrCreateVisitorId(),
+      p_display_name: displayName || getStoredVisitorName() || null
+    });
+
+    if (error) {
+      if (ui.visitorNameError) ui.visitorNameError.textContent = "Could not connect. Please try again.";
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    if (ui.visitorNameError) {
+      ui.visitorNameError.textContent = "Could not connect. Please try again.";
+    }
+    return false;
+  }
+}
+
+function initVisitorTracking() {
+  ui.visitorNameForm.onsubmit = async (event) => {
+    event.preventDefault();
+    const name = ui.visitorNameInput.value.trim();
+
+    if (!name) {
+      ui.visitorNameError.textContent = "Please enter your name.";
+      return;
+    }
+
+    try {
+      localStorage.setItem(VISITOR_NAME_KEY, name);
+    } catch (error) {
+      // Registration can continue without local storage.
+    }
+
+    ui.visitorNameError.textContent = "";
+    const registered = await registerVisitor(name);
+    if (registered) {
+      ui.visitorNameOverlay.classList.add("hidden");
+    }
+  };
+
+  const storedName = getStoredVisitorName();
+  if (!storedName) {
+    ui.visitorNameOverlay.classList.remove("hidden");
+    setTimeout(() => ui.visitorNameInput.focus(), 0);
+    return;
+  }
+
+  registerVisitor(storedName);
+}
+
 function initGame() {
   SETTINGS.musicTrack = loadSelectedMusic();
   ui.soundVolumeInput.value = String(SETTINGS.soundVolume);
@@ -2903,6 +3029,7 @@ function initGame() {
   ui.damageNumbersToggle.checked = SETTINGS.damageNumbers;
   renderMusicOptions();
   renderCharacterSelectionUI();
+  initVisitorTracking();
   setScreen("menu");
 }
 

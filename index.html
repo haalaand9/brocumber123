@@ -104,6 +104,17 @@
         </div>
       </div>
 
+      <div id="visitorNameOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="visitorNameTitle">
+        <form id="visitorNameForm" class="visitor-name-panel">
+          <p class="eyebrow small">welcome</p>
+          <h2 id="visitorNameTitle">What should we call you?</h2>
+          <label for="visitorNameInput">Display name</label>
+          <input id="visitorNameInput" name="displayName" type="text" maxlength="40" autocomplete="name" required />
+          <p id="visitorNameError" class="visitor-name-error" aria-live="polite"></p>
+          <button type="submit" class="primary">Continue</button>
+        </form>
+      </div>
+
       <div id="gameScreen" class="screen">
         <div id="hud" class="hud">
           <div class="hud-group left">
@@ -186,6 +197,7 @@
       </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="script.js"></script>
   </body>
 </html>

@@ -986,6 +986,35 @@ input[type="range"] {
   gap: 0.8rem;
 }
 
+.visitor-name-panel {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 1.5rem;
+  background: var(--panel-strong);
+  border: 2px solid var(--line);
+  box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.35);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.visitor-name-panel h2 {
+  margin: 0;
+}
+
+.visitor-name-panel input {
+  width: 100%;
+  padding: 0.85rem;
+  border: 2px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.visitor-name-error {
+  min-height: 1.2em;
+  margin: 0;
+  color: #ff9aa4;
+  font-size: 0.75rem;
+}
+
 @media (max-width: 700px) {
   .title-block h1 {
     letter-spacing: 0.08em;
