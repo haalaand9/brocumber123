@@ -1015,6 +1015,61 @@ input[type="range"] {
   font-size: 0.75rem;
 }
 
+.active-players-panel {
+  width: min(540px, 90vw);
+  max-height: 220px;
+  overflow: hidden;
+  padding: 0.9rem 1.1rem;
+  background: var(--panel);
+  border: 2px solid var(--line);
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.2);
+}
+
+.active-players-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.55rem;
+}
+
+.active-players-header h3,
+.active-players-header span {
+  margin: 0;
+}
+
+.active-players-header span {
+  color: var(--green-2);
+  font-size: 0.72rem;
+}
+
+.players-list {
+  max-height: 150px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.players-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.42rem 0;
+  border-top: 1px solid rgba(175, 197, 255, 0.12);
+}
+
+.player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-visits {
+  flex: 0 0 auto;
+  color: rgba(237, 243, 255, 0.66);
+  font-size: 0.72rem;
+}
+
 @media (max-width: 700px) {
   .title-block h1 {
     letter-spacing: 0.08em;

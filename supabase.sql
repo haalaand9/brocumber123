@@ -55,3 +55,23 @@ $$;
 
 revoke all on function public.register_brocumber_visit(text, text) from public;
 grant execute on function public.register_brocumber_visit(text, text) to anon, authenticated;
+
+create or replace function public.list_brocumber_visitors()
+returns table(display_name text, visit_count bigint, last_seen_at timestamptz)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select v.display_name,
+         v.visit_count,
+         v.last_seen_at
+  from public.visitors v
+  where v.display_name is not null
+    and length(trim(v.display_name)) > 0
+  order by v.visit_count desc, v.last_seen_at desc
+  limit 100;
+$$;
+
+revoke all on function public.list_brocumber_visitors() from public;
+grant execute on function public.list_brocumber_visitors() to anon, authenticated;

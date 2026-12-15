@@ -661,7 +661,10 @@ const ui = {
   visitorNameOverlay: document.getElementById("visitorNameOverlay"),
   visitorNameForm: document.getElementById("visitorNameForm"),
   visitorNameInput: document.getElementById("visitorNameInput"),
-  visitorNameError: document.getElementById("visitorNameError")
+  visitorNameError: document.getElementById("visitorNameError"),
+  refreshPlayersButton: document.getElementById("refreshPlayersButton"),
+  playersStatus: document.getElementById("playersStatus"),
+  playersList: document.getElementById("playersList")
 };
 
 let selectedCharacterId = "normal";
@@ -2869,7 +2872,7 @@ class Game {
     const darkColor = enemy.type === "boss" ? "#5c6f52" : enemy.type === "ranged" ? "#2a4a3a" : "#3c523f";
 
     ctx.fillStyle = bodyColor;
-    ctx.beginPath();
+             ctx.beginPath();
     ctx.ellipse(0, 2, enemy.size * 0.9, enemy.size * 1.15, 0, 0, Math.PI * 2);
     ctx.fill();
 
@@ -2898,7 +2901,6 @@ class Game {
 
     if (enemy.type === "fast") {
       ctx.strokeStyle = "#cfeeff";
-     
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(-enemy.size * 0.7, -enemy.size * 0.9);
@@ -2989,6 +2991,43 @@ async function registerVisitor(displayName = "") {
   }
 }
 
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+async function loadPlayerList() {
+  if (!window.supabase || typeof window.supabase.createClient !== "function") {
+    ui.playersStatus.textContent = "Player list unavailable";
+    return;
+  }
+
+  try {
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const { data, error } = await supabase.rpc("list_brocumber_visitors");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      ui.playersStatus.textContent = "No players yet";
+      ui.playersList.innerHTML = "";
+      return;
+    }
+
+    ui.playersStatus.textContent = `${data.length} player${data.length === 1 ? "" : "s"}`;
+    ui.playersList.innerHTML = data.map((player) => {
+      const visits = Number(player.visit_count) || 1;
+      return `<li><span class="player-name">${escapeHtml(player.display_name)}</span><span class="player-visits">${visits} visit${visits === 1 ? "" : "s"}</span></li>`;
+    }).join("");
+  } catch (error) {
+    ui.playersStatus.textContent = "Could not load players";
+  }
+}
+
 function initVisitorTracking() {
   ui.visitorNameForm.onsubmit = async (event) => {
     event.preventDefault();
@@ -3030,6 +3069,8 @@ function initGame() {
   renderMusicOptions();
   renderCharacterSelectionUI();
   initVisitorTracking();
+  loadPlayerList();
+  window.setInterval(loadPlayerList, 30000);
   setScreen("menu");
 }
 
