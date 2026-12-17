@@ -1,8 +1,10 @@
 -- Run this entire file in Supabase SQL Editor.
 -- It creates the visitor analytics table and a safe public function.
 
--- Replace an older version of the function, including any previous return type.
+-- Replace older versions, including functions with different return types.
 drop function if exists public.register_brocumber_visit(text, text);
+drop function if exists public.update_brocumber_high_score(text, bigint);
+drop function if exists public.list_brocumber_visitors();
 
 create table if not exists public.visitors (
   id uuid primary key default gen_random_uuid(),
@@ -110,3 +112,16 @@ $$;
 
 revoke all on function public.list_brocumber_visitors() from public;
 grant execute on function public.list_brocumber_visitors() to anon, authenticated;
+
+alter table public.visitors
+  add column if not exists high_score bigint;
+
+alter table public.visitors
+  alter column high_score set default 0;
+
+update public.visitors
+set high_score = 0
+where high_score is null;
+
+alter table public.visitors
+  alter column high_score set not null;
