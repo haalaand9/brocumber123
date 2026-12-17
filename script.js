@@ -1861,6 +1861,10 @@ class Game {
     ui.finalWaveText.textContent = String(this.wave);
     ui.finalKillsText.textContent = String(this.player.kills);
     ui.finalCoinsText.textContent = String(this.player.coins);
+
+    const runScore = this.wave * 1000 + this.player.kills * 100 + this.player.coins;
+    updateVisitorHighScore(runScore).finally(loadPlayerList);
+
     ui.gameOverOverlay.classList.remove("hidden");
     setStatus("You were defeated.");
     renderCharacterSelection();
@@ -2872,7 +2876,7 @@ class Game {
     const darkColor = enemy.type === "boss" ? "#5c6f52" : enemy.type === "ranged" ? "#2a4a3a" : "#3c523f";
 
     ctx.fillStyle = bodyColor;
-             ctx.beginPath();
+                         ctx.beginPath();
     ctx.ellipse(0, 2, enemy.size * 0.9, enemy.size * 1.15, 0, 0, Math.PI * 2);
     ctx.fill();
 
@@ -3021,7 +3025,8 @@ async function loadPlayerList() {
     ui.playersStatus.textContent = `${data.length} player${data.length === 1 ? "" : "s"}`;
     ui.playersList.innerHTML = data.map((player) => {
       const visits = Number(player.visit_count) || 1;
-      return `<li><span class="player-name">${escapeHtml(player.display_name)}</span><span class="player-visits">${visits} visit${visits === 1 ? "" : "s"}</span></li>`;
+      const highScore = Number(player.high_score) || 0;
+      return `<li><span class="player-name">${escapeHtml(player.display_name)}</span><span class="player-visits">${highScore.toLocaleString()} pts · ${visits} visit${visits === 1 ? "" : "s"}</span></li>`;
     }).join("");
   } catch (error) {
     ui.playersStatus.textContent = "Could not load players";

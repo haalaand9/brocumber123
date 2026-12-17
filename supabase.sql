@@ -9,6 +9,7 @@ create table if not exists public.visitors (
   visitor_id text unique,
   display_name text,
   visit_count bigint not null default 1,
+  high_score bigint not null default 0,
   first_seen_at timestamptz not null default now(),
   last_seen_at timestamptz not null default now()
 );
@@ -56,8 +57,41 @@ $$;
 revoke all on function public.register_brocumber_visit(text, text) from public;
 grant execute on function public.register_brocumber_visit(text, text) to anon, authenticated;
 
+create or replace function public.update_brocumber_high_score(
+  p_visitor_id text,
+  p_score bigint
+)
+returns bigint
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  result_score bigint;
+begin
+  if p_visitor_id is null or length(trim(p_visitor_id)) = 0 then
+    raise exception 'visitor_id is required';
+  end if;
+
+  if p_score is null or p_score < 0 then
+    raise exception 'score must be a non-negative number';
+  end if;
+
+  update public.visitors
+  set high_score = greatest(public.visitors.high_score, p_score),
+      last_seen_at = now()
+  where visitor_id = p_visitor_id
+  returning public.visitors.high_score into result_score;
+
+  return coalesce(result_score, 0);
+end;
+$$;
+
+revoke all on function public.update_brocumber_high_score(text, bigint) from public;
+grant execute on function public.update_brocumber_high_score(text, bigint) to anon, authenticated;
+
 create or replace function public.list_brocumber_visitors()
-returns table(display_name text, visit_count bigint, last_seen_at timestamptz)
+returns table(display_name text, visit_count bigint, high_score bigint, last_seen_at timestamptz)
 language sql
 security definer
 set search_path = public
@@ -65,11 +99,12 @@ stable
 as $$
   select v.display_name,
          v.visit_count,
+         v.high_score,
          v.last_seen_at
   from public.visitors v
   where v.display_name is not null
     and length(trim(v.display_name)) > 0
-  order by v.visit_count desc, v.last_seen_at desc
+  order by v.high_score desc, v.visit_count desc, v.last_seen_at desc
   limit 100;
 $$;
 
